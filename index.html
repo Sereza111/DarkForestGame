@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mystic Match</title>
+
+  <!-- Шрифты заголовков -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet" />
+
+  <!-- Стили -->
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="assets/logo.svg" />
+</head>
+<body>
+  <!-- Фоновые слои -->
+  <div id="gothic-background"></div>
+  <div class="bg-banner left"></div>
+  <div class="bg-banner right"></div>
+
+  <!-- Блокировщик до GameReady (GRA) -->
+  <div id="start-blocker">
+    <div class="loader"><span data-i18n="loading">Загрузка...</span></div>
+  </div>
+
+  <!-- Плавающие готические символы для глубины -->
+  <div id="animated-elements">
+    <div class="floating-symbol">⚰</div>
+    <div class="floating-symbol">†</div>
+    <div class="floating-symbol">☩</div>
+    <div class="floating-symbol">⚱</div>
+  </div>
+
+  <!-- Игровой контейнер -->
+  <div id="game-container">
+    <div id="ornate-frame">
+      <!-- Шапка -->
+      <div id="game-header">
+        <h1 id="game-title" data-i18n="title">Mystic Match</h1>
+        <p id="game-subtitle" data-i18n="subtitle">Пазл 3 в ряд</p>
+        <div id="top-actions">
+          <button id="daily-btn" class="gothic-button small" data-i18n="daily"><span>Ежедневно</span></button>
+          <button id="pause-btn" class="gothic-button small" data-i18n="pause"><span>Пауза</span></button>
+          <button id="settings-btn" class="gothic-button small" data-i18n-aria-label="aria_settings" aria-label="Настройки">⚙</button>
+          <button id="map-btn" class="gothic-button small" data-i18n="map"><span>Карта</span></button>
+          <select id="lang-select" aria-label="Language">
+            <option value="ru">RU</option>
+            <option value="en">EN</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="board-layout">
+        <div id="side-left">
+          <!-- Статистика -->
+          <div id="stats-panel">
+            <div class="stat-ornament">
+              <div class="stat-frame">
+                <span class="stat-label" data-i18n="label_score">Счёт</span>
+                <span id="score" class="stat-value">0</span>
+              </div>
+            </div>
+            <div class="stat-ornament">
+              <div class="stat-frame">
+                <span class="stat-label" data-i18n="label_level">Уровень</span>
+                <span id="level" class="stat-value">I</span>
+              </div>
+            </div>
+            <div class="stat-ornament">
+              <div class="stat-frame">
+                <span class="stat-label" data-i18n="label_time">Время</span>
+                <span id="timer" class="stat-value">05:00</span>
+              </div>
+            </div>
+            <div class="stat-ornament">
+              <div class="stat-frame">
+                <span class="stat-label" data-i18n="label_combo">Комбо</span>
+                <span id="combo" class="stat-value">0</span>
+              </div>
+            </div>
+          </div>
+          <!-- Цели уровня -->
+          <div id="goals-panel"></div>
+        </div>
+
+        <!-- Игровое поле: ВАЖНО — overlay перед canvas -->
+        <div id="game-board-container">
+          <div id="mystical-overlay"></div>
+          <canvas id="game-canvas"></canvas>
+          <div id="vfx-overlay"></div>
+        </div>
+
+        <div id="side-right">
+          <!-- Ритуалы (усиления) -->
+          <div id="ritual-powers">
+            <button class="ritual-button" id="skull-ritual" data-i18n-title="t_skull" title="Супер‑вспышка (80)">
+              <div class="ritual-icon">⭐</div>
+              <div class="ritual-cost">80</div>
+            </button>
+            <button class="ritual-button" id="cross-ritual" data-i18n-title="t_cross" title="Линия очистки (120)">
+              <div class="ritual-icon">⚡</div>
+              <div class="ritual-cost">120</div>
+            </button>
+            <button class="ritual-button" id="eye-ritual" data-i18n-title="t_eye" title="Перемешать символы (180)">
+              <div class="ritual-icon">🔍</div>
+              <div class="ritual-cost">180</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран завершения -->
+  <div id="game-over-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="game_over">Игра окончена</h2>
+        <div class="death-quote" data-i18n="quote">"Remember, you must die"</div>
+        <div class="final-stats">
+          <p data-i18n="collected">Собрано Anima: <span id="final-score"></span></p>
+          <p data-i18n="reached">Достигнут Mysterium: <span id="final-level"></span></p>
+          <p data-i18n="best">Лучшее Anima: <span id="best-score"></span></p>
+        </div>
+        <button id="reward-btn" class="gothic-button"><span data-i18n="reward">Реклама +30с</span></button>
+        <button id="resurrect-btn" class="gothic-button"><span data-i18n="restart">Играть снова</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран прохождения уровня -->
+  <div id="level-complete-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="level_complete">Уровень пройден</h2>
+        <div class="death-quote" data-i18n="good_job">Отличная работа!</div>
+        <div class="final-stats">
+          <p data-i18n="level_label">Уровень: <span id="complete-level"></span></p>
+          <div id="stars" class="stars">★ ★ ★</div>
+        </div>
+        <button id="next-level-btn" class="gothic-button"><span data-i18n="next">Далее</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал ежедневного ритуала -->
+  <div id="daily-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="daily_bonus">Ежедневный бонус</h2>
+        <div class="death-quote" data-i18n="gift_of_day">Подарок дня</div>
+        <p data-i18n="daily_text">Вы получаете <b>+100 очков</b>.</p>
+        <button id="daily-claim" class="gothic-button"><span data-i18n="claim">Забрать</span></button>
+        <button id="daily-close" class="gothic-button"><span data-i18n="close">Закрыть</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модал настроек -->
+  <div id="settings-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="settings">Настройки</h2>
+        <div class="settings-block">
+          <label for="sfx-range" data-i18n="sfx_volume">Громкость SFX</label>
+          <input type="range" id="sfx-range" min="0" max="1" step="0.05" value="0.8" />
+        </div>
+        <button id="settings-close" class="gothic-button"><span data-i18n="close">Закрыть</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Пауза -->
+  <div id="pause-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="pause_title">Пауза</h2>
+        <div class="final-stats">
+          <p data-i18n="moves_left">Осталось ходов: <span id="pause-moves"></span></p>
+          <div id="pause-goals"></div>
+        </div>
+        <button id="resume-btn" class="gothic-button"><span data-i18n="resume">Продолжить</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Карта мира -->
+  <div id="map-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="world_map">Карта мира</h2>
+        <div id="map-grid"></div>
+        <button id="map-close" class="gothic-button"><span data-i18n="close">Закрыть</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Престарт бустеры -->
+  <div id="prelevel-modal" class="hidden">
+    <div class="modal-content">
+      <div class="modal-ornament">
+        <h2 data-i18n="prelevel">Подготовка уровня</h2>
+        <div class="final-stats">
+          <p data-i18n="choose_boosters">Выберите бустеры (необязательно):</p>
+          <div id="prelevel-boosters"></div>
+        </div>
+        <button id="prelevel-start" class="gothic-button"><span data-i18n="start">Начать</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Библиотеки -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.2.4/pixi.min.js"></script>
+  <script src="https://yandex.ru/games/sdk/v2" async></script>
+
+  <!-- Логика игры -->
+  <script>
+    // Enhanced i18n with title sync and dictionary expansion + SDK auto-detect later
+    (function(){
+      const dict = {
+        ru: {
+          title: 'Mystic Match',
+          subtitle: 'Пазл 3 в ряд', daily: 'Ежедневно', pause: 'Пауза', map: 'Карта',
+          game_over: 'Игра окончена', quote: 'Помни: ты смертен', collected: 'Счёт:', reached: 'Достигнут уровень:', best: 'Лучший счёт:',
+          reward: 'Реклама +30с', restart: 'Играть снова', level_complete: 'Уровень пройден', good_job: 'Отличная работа!', level_label: 'Уровень:', next: 'Далее',
+          daily_bonus: 'Ежедневный бонус', gift_of_day: 'Подарок дня', daily_text: 'Вы получаете <b>+100 очков</b>.', claim: 'Забрать', close: 'Закрыть',
+          settings: 'Настройки', sfx_volume: 'Громкость SFX', pause_title: 'Пауза', moves_left: 'Осталось ходов:', resume: 'Продолжить', world_map: 'Карта мира',
+          prelevel: 'Подготовка уровня', choose_boosters: 'Выберите бустеры (необязательно):', start: 'Начать',
+          label_score: 'Счёт', label_level: 'Уровень', label_time: 'Время', label_combo: 'Комбо',
+          loading: 'Загрузка...',
+          t_skull: 'Супер‑вспышка (80)', t_cross: 'Линия очистки (120)', t_eye: 'Перемешать символы (180)',
+          aria_settings: 'Настройки'
+        },
+        en: {
+          title: 'Mystic Match',
+          subtitle: 'Match-3 Puzzle', daily: 'Daily', pause: 'Pause', map: 'Map',
+          game_over: 'Game Over', quote: 'Remember, you must die', collected: 'Score:', reached: 'Level reached:', best: 'Best score:',
+          reward: '+30s Ad', restart: 'Play Again', level_complete: 'Level Complete', good_job: 'Great job!', level_label: 'Level:', next: 'Next',
+          daily_bonus: 'Daily Bonus', gift_of_day: 'Gift of the day', daily_text: 'You receive <b>+100 points</b>.', claim: 'Claim', close: 'Close',
+          settings: 'Settings', sfx_volume: 'SFX Volume', pause_title: 'Pause', moves_left: 'Moves left:', resume: 'Resume', world_map: 'World Map',
+          prelevel: 'Level Preparation', choose_boosters: 'Choose boosters (optional):', start: 'Start',
+          label_score: 'Score', label_level: 'Level', label_time: 'Time', label_combo: 'Combo',
+          loading: 'Loading...',
+          t_skull: 'Super-burst (80)', t_cross: 'Line clear (120)', t_eye: 'Shuffle symbols (180)',
+          aria_settings: 'Settings'
+        }
+      };
+      const lsKey = 'mm_lang';
+      const setHtmlLang = (lng) => { document.documentElement.setAttribute('lang', lng); };
+      const apply = (lng) => {
+        const t = dict[lng] || dict.ru;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          const val = t[k];
+          if (!val) return;
+          const span = el.querySelector('span');
+          if (span) span.innerHTML = val; else el.innerHTML = val;
+        });
+        // title (унифицировано с материалами)
+        document.title = 'Mystic Match';
+        // tooltips
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+          const k = el.getAttribute('data-i18n-title');
+          const val = t[k];
+          if (val) el.title = val;
+        });
+        // aria-labels
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+          const k = el.getAttribute('data-i18n-aria-label');
+          const val = t[k];
+          if (val) el.setAttribute('aria-label', val);
+        });
+        setHtmlLang(lng);
+      };
+      const sel = document.getElementById('lang-select');
+      const urlLang = new URLSearchParams(location.search).get('lang');
+      const init = (urlLang === 'en' || urlLang === 'ru') ? urlLang : (localStorage.getItem(lsKey) || (navigator.language||'ru').slice(0,2));
+      sel.value = (init === 'en') ? 'en' : 'ru';
+      apply(sel.value);
+      sel.addEventListener('change', () => { localStorage.setItem(lsKey, sel.value); apply(sel.value); });
+      // prevent selection/context (UX + moderation)
+      document.addEventListener('contextmenu', (e) => e.preventDefault());
+      document.addEventListener('selectstart', (e) => e.preventDefault());
+    })();
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>
